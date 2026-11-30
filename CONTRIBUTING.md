@@ -8,11 +8,11 @@ The recommended Windows setup is one command from the repository root:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\\scripts\\setup.ps1
-.\\scripts\\start.ps1
+.\scripts\setup.ps1
+.\scripts\start.ps1
 ```
 
-Run the full local verification suite with `\\scripts\\test.ps1`. The scripts use local SQLite and do not require Docker, hosting, or paid services.
+Run the full local verification suite with `\scripts\test.ps1`. The scripts use local SQLite and do not require Docker, hosting, or paid services.
 
 The backend can also be developed manually without Docker.
 
