@@ -181,7 +181,7 @@ Use documentation IP ranges and synthetic events in tests. Example events are pr
 
 ## Limitations and roadmap
 
-This repository is an early functional release, not a production-certified SIEM. Refresh-token rotation, API rate limiting, richer RBAC administration, Windows/Syslog collectors, external threat-intelligence providers, streaming updates, Windows Event Log/Syslog collectors, external threat-intelligence providers, streaming updates, advanced incident/asset editing, refresh-token rotation, rate limiting, and deployment hardening remain roadmap items. Alembic schema migrations are included; apply them with `alembic upgrade head`. Do not use it as the sole security control for a production environment.
+This repository is a local functional release, not a production-certified SIEM. Windows Event Log/Syslog collectors, external threat-intelligence providers, streaming updates, advanced incident/asset editing, refresh-token rotation, API rate limiting, richer RBAC administration, and deployment hardening remain roadmap items. Alembic schema migrations are included; apply them with `alembic upgrade head`. Do not use it as the sole security control for a production environment.
 
 ## Project governance and security
 
