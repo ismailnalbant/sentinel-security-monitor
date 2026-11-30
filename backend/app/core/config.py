@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     api_v1_prefix: str = "/api/v1"
     database_url: str = "sqlite:///./sentinel.db"
-    jwt_secret: str = "CHANGE-ME-before-production-use-a-long-random-secret"
+    jwt_secret: str = ""
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 30
     cors_origins: str = "http://localhost:5173"
@@ -28,11 +28,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_secrets(self):
+        if len(self.jwt_secret) < 32 or self.jwt_secret.startswith("replace-with"):
+            raise ValueError("Set JWT_SECRET to a unique random value of at least 32 characters")
         if len(self.bootstrap_admin_password) < 12 or self.bootstrap_admin_password.startswith("replace-this"):
             raise ValueError("Set BOOTSTRAP_ADMIN_PASSWORD to a unique password of at least 12 characters")
         if self.environment.lower() in {"production", "prod"}:
-            if len(self.jwt_secret) < 32 or self.jwt_secret.startswith("CHANGE-ME"):
-                raise ValueError("JWT_SECRET must be a unique secret of at least 32 characters in production")
             if len(self.bootstrap_admin_password) < 16 or self.bootstrap_admin_password.startswith("ChangeMe"):
                 raise ValueError("BOOTSTRAP_ADMIN_PASSWORD must be unique and at least 16 characters in production")
             if "*" in self.allowed_origins:
