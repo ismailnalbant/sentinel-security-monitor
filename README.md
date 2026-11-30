@@ -1,102 +1,164 @@
-<div align="center">
+# Sentinel Security Monitor
 
-# SENTINEL
-### Security Event Monitoring & Threat Detection Platform
+**A defensive SIEM-style platform for security event ingestion, rule-based threat detection, alert triage, asset inventory, and incident management.**
 
-**A defensive, modular SIEM-style platform for collecting security events, detecting suspicious activity, and managing alerts.**
+[![CI](https://github.com/ismailnalbant/sentinel-security-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/ismailnalbant/sentinel-security-monitor/actions/workflows/ci.yml)
 
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql)
-![React](https://img.shields.io/badge/React-Dashboard-61DAFB?logo=react&logoColor=black)
-![License](https://img.shields.io/badge/License-MIT-green)
+> **Status:** Active development — early functional release. The API and dashboard foundations are implemented; see the roadmap and verify CI before using this with operational data.
 
-</div>
+## What it does
 
-> **Status: Early development (v0.1.0).** This is an actively developed portfolio project, not a certified SIEM or production security product. Capabilities and roadmap items are distinguished below.
+Sentinel accepts normalized security events, stores them, evaluates enabled detection rules, and raises risk-scored alerts. Analysts can review alerts, manage an asset inventory, create and update incidents, and inspect administrative audit records.
 
-## Overview
-Sentinel is a defensive security monitoring application designed to ingest authorized security telemetry, normalize events, evaluate detection rules, and help analysts review alerts. It begins as a modular monolith so it can be developed and operated locally without mandatory paid infrastructure.
+### Current capabilities
 
-## Current capabilities
-- Authenticated REST API with expiring JWT access tokens.
-- Argon2 password hashing.
-- Validated security-event ingestion with duplicate fingerprinting.
-- Rule-based detection for repeated authentication failures.
-- Alert lifecycle and audit records.
-- Dashboard summary API and React/TypeScript overview UI.
-- SQLite local development; PostgreSQL configuration for containerized environments.
-- Pytest, Ruff, Bandit, pip-audit, and GitHub Actions CI foundation.
+- JWT bearer authentication and Argon2 password hashing
+- Role checks for privileged operations (admin, analyst, auditor foundations)
+- Validated event ingestion with IPv4/IPv6 and timezone-aware timestamp checks
+- SHA-256 event fingerprinting for duplicate suppression
+- Rule-based detection for repeated authentication failures and password spraying
+- Alert severity, risk score, event count, and status workflow
+- Asset inventory create/list endpoints
+- Incident create/list/update endpoints with alert reference validation
+- Detection rule listing and admin enable/disable control
+- Administrative audit-log listing
+- Dashboard summary backed by database counts
+- OpenAPI documentation and GitHub Actions quality workflow
 
 ## Architecture
-See [Architecture](docs/ARCHITECTURE.md) and [Security Model](docs/SECURITY-MODEL.md).
 
-## Local backend setup
-Requires Python 3.11 or newer.
+```text
+Security sources / synthetic fixtures
+             |
+             v
+       FastAPI ingestion
+             |
+      Pydantic validation
+             |
+    Event fingerprinting
+             |
+       SQLAlchemy ORM
+             |
+   Rule-based detection engine
+             |
+       Alerts + risk score
+             |
+   Analyst API / React dashboard
+             |
+     Incident + audit workflow
+```
+
+The first release is intentionally a modular monolith. This keeps local setup approachable while preserving clear boundaries between API, models, detection, and operations.
+
+## Technology
+
+| Area | Technology |
+|---|---|
+| API | Python 3.11+, FastAPI, Pydantic |
+| Persistence | SQLAlchemy 2.x, SQLite (local), PostgreSQL driver |
+| Authentication | JWT, Argon2 |
+| Web UI | React, TypeScript, Vite |
+| Quality | pytest, Ruff, Bandit, pip-audit, GitHub Actions |
+
+## Quick start
+
+### Backend (Windows PowerShell)
 
 ```powershell
 cd backend
-py -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
 Copy-Item .env.example .env
-# Edit .env: set a unique JWT_SECRET and a strong bootstrap admin password.
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000/docs. The bootstrap administrator is configured through `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`. Change all sample values before use; never expose a development instance with default credentials.
+The API is available at `http://127.0.0.1:8000`; interactive docs are at `http://127.0.0.1:8000/docs`.
 
-## Run backend tests
+Before using the default local bootstrap account, edit `.env` and set a unique `BOOTSTRAP_ADMIN_PASSWORD` and a long random `JWT_SECRET`. The defaults are for local development only.
+
+### Frontend
+
+```powershell
+cd frontend
+npm install
+$env:VITE_API_URL = "http://127.0.0.1:8000/api/v1"
+npm run dev
+```
+
+Open the Vite URL shown in the terminal (normally `http://localhost:5173`). Use the bootstrap email/password configured in the backend `.env`.
+
+### Tests and static checks
+
 ```powershell
 cd backend
 pytest -q
 ruff check app tests
+bandit -q -r app
+pip-audit --skip-editable
 ```
 
-## Dashboard
+Frontend production build:
+
 ```powershell
 cd frontend
 npm install
-npm run dev
-```
-Set `VITE_API_URL` if the API is not available at `http://localhost:8000/api/v1`.
-
-## Docker Compose (optional)
-Docker is not required for local development. To use the PostgreSQL/Redis infrastructure stack, copy the root `.env.example` to `.env`, replace every sample secret, then run:
-
-```bash
-docker compose up --build
+npm run build
 ```
 
-The initial API implementation currently uses synchronous detection. Redis is included as an infrastructure dependency for a future asynchronous processing phase and is not yet consumed by the request path.
+## API overview
 
-## API surface (v0.1)
+All application routes are prefixed with `/api/v1`.
+
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/v1/health` | Health check |
-| POST | `/api/v1/auth/login` | Obtain access token |
-| GET | `/api/v1/auth/me` | Current identity |
-| POST | `/api/v1/events/ingest` | Ingest one event |
-| GET | `/api/v1/events` | List events |
-| GET | `/api/v1/alerts` | List alerts |
-| PATCH | `/api/v1/alerts/{id}` | Update alert status |
-| GET | `/api/v1/dashboard/summary` | Dashboard metrics |
+| POST | `/auth/login` | Obtain access token |
+| GET | `/auth/me` | Current user |
+| POST | `/events/ingest` | Ingest a normalized event |
+| GET | `/events` | List events |
+| GET | `/alerts` | List alerts |
+| PATCH | `/alerts/{id}` | Update alert status (admin/analyst) |
+| GET | `/rules` | List detection rules |
+| PATCH | `/rules/{id}?enabled=true` | Enable/disable a rule (admin) |
+| GET/POST | `/assets` | List/create assets |
+| GET/POST | `/incidents` | List/create incidents |
+| PATCH | `/incidents/{id}` | Update incident |
+| GET | `/audit-logs` | Read audit records (admin/auditor) |
+| GET | `/dashboard/summary` | Database-backed dashboard metrics |
+| GET | `/health` | API liveness check |
 
-## Roadmap
-- [x] Modular backend foundation
-- [x] Authentication and event ingestion
-- [x] Repeated-login detection rule
-- [x] Alert lifecycle and dashboard summary
-- [x] React overview dashboard foundation
-- [ ] Alembic-managed schema migrations and richer RBAC
-- [ ] Syslog and platform-specific log parsers
-- [ ] Correlation engine and IOC enrichment
-- [ ] Incident and asset management
-- [ ] Async processing, observability, and load testing
-- [ ] Deployment hardening and release documentation
+Example event:
 
-## Responsible use
-Use Sentinel only to monitor systems and data you own or are explicitly authorized to process. Sample IP addresses and events are synthetic. Do not ingest secrets, credentials, or unnecessary personal data.
+```json
+{
+  "event_type": "authentication_failure",
+  "source_ip": "192.0.2.45",
+  "username": "analyst-test",
+  "hostname": "lab-server-01",
+  "severity": "medium",
+  "source": "synthetic",
+  "message": "Synthetic failed authentication",
+  "event_timestamp": "2026-11-30T10:30:00Z",
+  "raw_data": {"environment": "isolated-lab"}
+}
+```
+
+Use documentation IP ranges and synthetic events in tests. Do not upload real production logs or personal data to a public demo.
+
+## Security notes
+
+- Set unique secrets and credentials before deployment.
+- Production configuration rejects placeholder secrets, wildcard CORS, and SQLite.
+- Use HTTPS and a managed secret store in any hosted environment.
+- Restrict ingestion credentials and API network access in real deployments.
+- Treat raw event payloads as sensitive; redact credentials and personal data.
+- Sentinel is a defensive monitoring tool. It does not exploit systems, perform credential attacks, or automatically block hosts.
+
+## Limitations and roadmap
+
+This repository is an early functional release, not a production-certified SIEM. Refresh-token rotation, schema migrations, rate limiting, richer RBAC administration, Windows/Syslog collectors, external threat-intelligence providers, streaming updates, full dashboard workflows, and deployment hardening remain roadmap items. Do not use it as the sole security control for a production environment.
 
 ## License
+
 MIT. See [LICENSE](LICENSE).
