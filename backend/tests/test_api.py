@@ -106,3 +106,51 @@ def test_naive_event_timestamp_is_rejected(client):
         },
     )
     assert response.status_code == 422
+
+
+def test_asset_and_incident_workflow(client):
+    access = token(client)
+    headers = {"Authorization": f"Bearer {access}"}
+    asset_response = client.post(
+        "/api/v1/assets",
+        headers=headers,
+        json={
+            "hostname": "lab-web-01",
+            "ip_address": "192.0.2.10",
+            "operating_system": "Linux",
+            "asset_type": "server",
+            "criticality": "high",
+        },
+    )
+    assert asset_response.status_code == 201
+    assert asset_response.json()["hostname"] == "lab-web-01"
+
+    incident_response = client.post(
+        "/api/v1/incidents",
+        headers=headers,
+        json={
+            "title": "Synthetic authentication incident",
+            "description": "Created by the API integration test.",
+            "severity": "high",
+        },
+    )
+    assert incident_response.status_code == 201
+    incident_id = incident_response.json()["id"]
+
+    update_response = client.patch(
+        f"/api/v1/incidents/{incident_id}",
+        headers=headers,
+        json={"status": "investigating", "assignee": "soc-analyst"},
+    )
+    assert update_response.status_code == 200
+    assert update_response.json()["status"] == "investigating"
+
+
+def test_audit_log_is_available_to_admin(client):
+    access = token(client)
+    response = client.get(
+        "/api/v1/audit-logs",
+        headers={"Authorization": f"Bearer {access}"},
+    )
+    assert response.status_code == 200
+    assert any(item["action"] == "auth.login" for item in response.json())
