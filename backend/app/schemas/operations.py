@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class AssetCreate(BaseModel):
@@ -47,7 +47,7 @@ class IncidentUpdate(BaseModel):
 
 
 class UserCreate(BaseModel):
-    email: str = Field(min_length=5, max_length=255)
+    email: EmailStr
     password: str = Field(min_length=12, max_length=128)
     role: str = "analyst"
 
