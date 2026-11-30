@@ -1,5 +1,8 @@
+import ipaddress
 from datetime import datetime, timezone
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 
 class EventIn(BaseModel):
     event_type: str = Field(min_length=2, max_length=80)
@@ -12,6 +15,16 @@ class EventIn(BaseModel):
     event_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     raw_data: dict = Field(default_factory=dict)
 
+    @field_validator("source_ip")
+    @classmethod
+    def valid_source_ip(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError as exc:
+            raise ValueError("source_ip must be a valid IPv4 or IPv6 address") from exc
+
     @field_validator("severity")
     @classmethod
     def valid_severity(cls, value: str) -> str:
@@ -19,6 +32,14 @@ class EventIn(BaseModel):
         if value not in {"low", "medium", "high", "critical"}:
             raise ValueError("severity must be low, medium, high, or critical")
         return value
+
+    @field_validator("event_timestamp")
+    @classmethod
+    def require_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("event_timestamp must include a timezone")
+        return value
+
 
 class EventOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -32,13 +53,16 @@ class EventOut(BaseModel):
     message: str
     event_timestamp: datetime
 
+
 class LoginIn(BaseModel):
     email: str
     password: str
 
+
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
 
 class AlertStatusIn(BaseModel):
     status: str
