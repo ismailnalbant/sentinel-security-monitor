@@ -1,7 +1,7 @@
 import ipaddress
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class EventIn(BaseModel):
