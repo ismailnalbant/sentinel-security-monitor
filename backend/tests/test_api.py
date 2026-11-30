@@ -186,3 +186,17 @@ def test_viewer_cannot_ingest_or_provision_users(client):
 
     users = client.get("/api/v1/users", headers=viewer_headers)
     assert users.status_code == 403
+
+
+def test_event_timestamps_are_normalized_to_utc(client):
+    access = token(client)
+    response = client.post(
+        "/api/v1/events/ingest",
+        headers={"Authorization": f"Bearer {access}"},
+        json={
+            "event_type": "system_event",
+            "event_timestamp": "2026-11-30T12:00:00+03:00",
+        },
+    )
+    assert response.status_code == 201
+    assert response.json()["event_timestamp"] == "2026-11-30T09:00:00Z"
