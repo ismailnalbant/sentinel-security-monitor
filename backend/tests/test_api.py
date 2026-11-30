@@ -163,7 +163,7 @@ def test_viewer_cannot_ingest_or_provision_users(client):
         "/api/v1/users",
         headers=admin_headers,
         json={
-            "email": "readonly@example.test",
+            "email": "readonly@example.com",
             "password": "Viewer-Password-123!",
             "role": "viewer",
         },
