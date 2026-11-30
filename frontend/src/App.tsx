@@ -93,6 +93,15 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (!token) return;
+    let active = true;
+    request<User>('/auth/me', token)
+      .then(currentUser => { if (active) setUser(currentUser); })
+      .catch(() => { if (active) signOut(); });
+    return () => { active = false; };
+  }, [token]);
+
+  useEffect(() => {
     if (token) void refresh();
   }, [token, section]);
 
