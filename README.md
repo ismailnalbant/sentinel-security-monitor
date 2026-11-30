@@ -144,6 +144,7 @@ All application routes are prefixed with `/api/v1`.
 | GET | `/rules` | List detection rules |
 | PATCH | `/rules/{id}?enabled=true` | Enable/disable a rule (admin) |
 | GET/POST | `/assets` | List/create assets |
+| PATCH | `/assets/{id}` | Update asset details (admin/analyst) |
 | GET/POST | `/incidents` | List/create incidents |
 | PATCH | `/incidents/{id}` | Update incident |
 | GET | `/users` | List users (admin) |
