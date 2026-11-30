@@ -1,7 +1,7 @@
 import ipaddress
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
 
 class EventIn(BaseModel):
@@ -52,6 +52,12 @@ class EventOut(BaseModel):
     source: str
     message: str
     event_timestamp: datetime
+
+    @field_serializer("event_timestamp")
+    def serialize_event_timestamp(self, value: datetime) -> str:
+        if value.tzinfo is None or value.utcoffset() is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 class LoginIn(BaseModel):
