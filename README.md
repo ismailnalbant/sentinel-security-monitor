@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/ismailnalbant/sentinel-security-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/ismailnalbant/sentinel-security-monitor/actions/workflows/ci.yml)
 
-> **Status:** Active development — early functional release. The API and dashboard foundations are implemented; see the roadmap and verify CI before using this with operational data.
+> **Status:** Local functional release. Run the API and dashboard on your own Windows workstation; no hosting, Docker, domain, or paid service is required. See the limitations before using operational data.
 
 ## What it does
 
@@ -18,11 +18,12 @@ Sentinel accepts normalized security events, stores them, evaluates enabled dete
 - SHA-256 event fingerprinting for duplicate suppression
 - Rule-based detection for repeated authentication failures and password spraying
 - Alert severity, risk score, event count, and status workflow
-- Asset inventory create/list endpoints
-- Incident create/list/update endpoints with alert reference validation
+- Asset inventory create/list endpoints with dashboard registration workflow
+- Incident create/list/update endpoints with dashboard creation and status workflow
 - Detection rule listing and admin enable/disable control
 - Administrative audit-log listing
 - Dashboard summary backed by database counts
+- Dashboard workflows for event ingestion, synthetic detection testing, asset creation, incident creation/status updates, alert resolution, and rule enable/disable controls
 - OpenAPI documentation and GitHub Actions quality workflow
 
 ## Architecture
@@ -60,9 +61,46 @@ The first release is intentionally a modular monolith. This keeps local setup ap
 | Web UI | React, TypeScript, Vite |
 | Quality | pytest, Ruff, Bandit, pip-audit, GitHub Actions |
 
-## Quick start
+## Quick start (Windows PowerShell)
 
-### Backend (Windows PowerShell)
+**Recommended: one-time setup**
+
+Clone the repository and open PowerShell in its root directory:
+
+```powershell
+git clone https://github.com/ismailnalbant/sentinel-security-monitor.git
+cd sentinel-security-monitor
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\scripts\setup.ps1
+```
+
+The setup script checks Python 3.12 and Node.js 22+, creates the backend virtual environment, installs dependencies, asks you to choose the local administrator password, generates a unique JWT signing secret, creates the SQLite database schema, and installs frontend dependencies. Your local `backend/.env` is ignored by Git and is never uploaded.
+
+**Start both applications**
+
+```powershell
+.\scripts\start.ps1
+```
+
+The script opens separate PowerShell windows for the API and dashboard:
+
+- Dashboard: `http://127.0.0.1:5173`
+- API documentation: `http://127.0.0.1:8000/docs`
+- Health check: `http://127.0.0.1:8000/api/v1/health`
+
+Sign in with `admin@sentinel.local` and the administrator password you entered during setup. Use **Generate 5 synthetic failures** on the Security events page to exercise the detection engine without connecting to any real system.
+
+**Run the complete local verification**
+
+```powershell
+.\scripts\test.ps1
+```
+
+This runs Ruff, Alembic migration, pytest, Bandit, pip-audit, and the frontend production build.
+
+### Manual setup (alternative)
+
+Backend:
 
 ```powershell
 cd backend
@@ -71,16 +109,16 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 Copy-Item .env.example .env
-# Edit .env: set a unique JWT_SECRET and BOOTSTRAP_ADMIN_PASSWORD first
-alembic upgrade head
-uvicorn app.main:app --reload
 ```
 
-The API is available at `http://127.0.0.1:8000`; interactive docs are at `http://127.0.0.1:8000/docs`. Apply schema changes with `alembic upgrade head` from the `backend/` directory before starting the API.
+Edit `.env` and replace both placeholder values: set a unique `JWT_SECRET` of at least 32 characters and a `BOOTSTRAP_ADMIN_PASSWORD` of at least 12 characters. Then run:
 
-Before using the default local bootstrap account, edit `.env` and set a unique `BOOTSTRAP_ADMIN_PASSWORD` and a long random `JWT_SECRET`. The defaults are for local development only.
+```powershell
+alembic upgrade head
+uvicorn app.main:app --reload --host 127.0.0.1
+```
 
-### Frontend
+Frontend, in a second terminal:
 
 ```powershell
 cd frontend
@@ -89,25 +127,7 @@ $env:VITE_API_URL = "http://127.0.0.1:8000/api/v1"
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal (normally `http://localhost:5173`). Use the bootstrap email/password configured in the backend `.env`.
-
-### Tests and static checks
-
-```powershell
-cd backend
-pytest -q
-ruff check app tests
-bandit -q -r app
-pip-audit --skip-editable
-```
-
-Frontend production build:
-
-```powershell
-cd frontend
-npm install
-npm run build
-```
+Open `http://127.0.0.1:5173`. The bootstrap administrator is created on first API startup after the database migration has been applied.
 
 ## API overview
 
@@ -161,7 +181,7 @@ Use documentation IP ranges and synthetic events in tests. Example events are pr
 
 ## Limitations and roadmap
 
-This repository is an early functional release, not a production-certified SIEM. Refresh-token rotation, API rate limiting, richer RBAC administration, Windows/Syslog collectors, external threat-intelligence providers, streaming updates, complete in-dashboard create/update workflows, and deployment hardening remain roadmap items. Alembic schema migrations are included; apply them with `alembic upgrade head`. Do not use it as the sole security control for a production environment.
+This repository is an early functional release, not a production-certified SIEM. Refresh-token rotation, API rate limiting, richer RBAC administration, Windows/Syslog collectors, external threat-intelligence providers, streaming updates, Windows Event Log/Syslog collectors, external threat-intelligence providers, streaming updates, advanced incident/asset editing, refresh-token rotation, rate limiting, and deployment hardening remain roadmap items. Alembic schema migrations are included; apply them with `alembic upgrade head`. Do not use it as the sole security control for a production environment.
 
 ## Project governance and security
 
