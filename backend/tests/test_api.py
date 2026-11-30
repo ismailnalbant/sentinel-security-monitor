@@ -296,3 +296,44 @@ def test_incident_rejects_unknown_alert_references(client):
         },
     )
     assert response.status_code == 422
+
+
+def test_asset_update_validates_and_audits_changes(client):
+    headers = {"Authorization": f"Bearer {token(client)}"}
+    created = client.post(
+        "/api/v1/assets",
+        headers=headers,
+        json={"hostname": "LAB-APP-01", "ip_address": "192.0.2.31"},
+    )
+    assert created.status_code == 201
+    asset = created.json()
+    assert asset["hostname"] == "lab-app-01"
+
+    updated = client.patch(
+        f"/api/v1/assets/{asset['id']}",
+        headers=headers,
+        json={"criticality": "critical", "owner": "SOC"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["criticality"] == "critical"
+    assert updated.json()["owner"] == "SOC"
+
+    invalid_ip = client.patch(
+        f"/api/v1/assets/{asset['id']}",
+        headers=headers,
+        json={"ip_address": "not-an-ip"},
+    )
+    assert invalid_ip.status_code == 422
+
+    audit = client.get("/api/v1/audit-logs", headers=headers).json()
+    assert any(item["action"] == "asset.updated" for item in audit)
+
+
+def test_asset_creation_rejects_invalid_ip(client):
+    headers = {"Authorization": f"Bearer {token(client)}"}
+    response = client.post(
+        "/api/v1/assets",
+        headers=headers,
+        json={"hostname": "bad-ip-host", "ip_address": "invalid"},
+    )
+    assert response.status_code == 422
