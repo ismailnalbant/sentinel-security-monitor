@@ -124,6 +124,8 @@ All application routes are prefixed with `/api/v1`.
 | GET/POST | `/assets` | List/create assets |
 | GET/POST | `/incidents` | List/create incidents |
 | PATCH | `/incidents/{id}` | Update incident |
+| GET | `/users` | List users (admin) |
+| POST | `/users` | Provision a user and role (admin) |
 | GET | `/audit-logs` | Read audit records (admin/auditor) |
 | GET | `/dashboard/summary` | Database-backed dashboard metrics |
 | GET | `/health` | API liveness check |
@@ -144,7 +146,7 @@ Example event:
 }
 ```
 
-Use documentation IP ranges and synthetic events in tests. Do not upload real production logs or personal data to a public demo.
+Use documentation IP ranges and synthetic events in tests. Example events are provided under `sample-data/linux/`; starter rules are under `detection-rules/authentication/`. Do not upload real production logs or personal data to a public demo.
 
 ## Security notes
 
