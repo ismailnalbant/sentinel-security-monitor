@@ -34,6 +34,7 @@ try {
         if ($AdminPassword.Length -lt 12) { throw "Administrator password must contain at least 12 characters." }
 
         $JwtSecret = & ".\.venv\Scripts\python.exe" -c "import secrets; print(secrets.token_urlsafe(48))"
+        $PasswordForEnv = ConvertTo-Json -InputObject $AdminPassword -Compress
         $EnvContent = @"
 ENVIRONMENT=development
 DATABASE_URL=sqlite:///./sentinel.db
@@ -41,9 +42,9 @@ JWT_SECRET=$JwtSecret
 ACCESS_TOKEN_MINUTES=30
 CORS_ORIGINS=http://127.0.0.1:5173,http://localhost:5173
 BOOTSTRAP_ADMIN_EMAIL=admin@sentinel.local
-BOOTSTRAP_ADMIN_PASSWORD=$AdminPassword
+BOOTSTRAP_ADMIN_PASSWORD=$PasswordForEnv
 "@
-        [System.IO.File]::WriteAllText($EnvFile, $EnvContent, (New-Object System.Text.UTF8Encoding($false)))
+        [System.IO.File]::WriteAllText($EnvFile, $EnvContent, [System.Text.UTF8Encoding]::new($false))
         $AdminPassword = $null
         Write-Host "Created backend/.env with a generated signing secret and your local admin password." -ForegroundColor Green
     } else {
