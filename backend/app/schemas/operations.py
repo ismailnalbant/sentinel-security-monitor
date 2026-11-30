@@ -44,3 +44,21 @@ class IncidentUpdate(BaseModel):
         if value is not None and value not in {"open", "investigating", "contained", "resolved", "closed"}:
             raise ValueError("invalid incident status")
         return value
+
+
+class UserCreate(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=12, max_length=128)
+    role: str = "analyst"
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+    @field_validator("role")
+    @classmethod
+    def valid_role(cls, value: str) -> str:
+        if value not in {"admin", "analyst", "viewer", "auditor"}:
+            raise ValueError("role must be admin, analyst, viewer, or auditor")
+        return value
