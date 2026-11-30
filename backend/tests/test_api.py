@@ -82,3 +82,27 @@ def test_repeated_failures_for_one_account_are_not_password_spraying(client):
         alert["title"] == "Password Spraying" and alert["source_ip"] == source_ip
         for alert in alerts
     )
+
+
+def test_invalid_source_ip_is_rejected(client):
+    access = token(client)
+    response = client.post(
+        "/api/v1/events/ingest",
+        headers={"Authorization": f"Bearer {access}"},
+        json={"event_type": "authentication_failure", "source_ip": "not-an-ip"},
+    )
+    assert response.status_code == 422
+
+
+def test_naive_event_timestamp_is_rejected(client):
+    access = token(client)
+    response = client.post(
+        "/api/v1/events/ingest",
+        headers={"Authorization": f"Bearer {access}"},
+        json={
+            "event_type": "authentication_failure",
+            "source_ip": "192.0.2.100",
+            "event_timestamp": "2026-11-30T12:00:00",
+        },
+    )
+    assert response.status_code == 422
