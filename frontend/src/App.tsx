@@ -318,7 +318,17 @@ export default function App() {
               <Metric title="Open alerts" value={summary?.open_alerts ?? '—'} icon={<ClipboardList />} note="Require review" />
               <Metric title="Critical alerts" value={summary?.critical_alerts ?? '—'} icon={<AlertTriangle />} note="High-priority signals" danger />
             </section>
-            <DataPanel title="Recent alerts" loading={loading} rows={alerts} empty="No alerts yet. Ingest synthetic security events to exercise the detection engine." />
+            <DataPanel
+              title="Recent alerts"
+              loading={loading}
+              rows={alerts}
+              empty="No alerts yet. Ingest synthetic security events to exercise the detection engine."
+              canOperate={canOperate}
+              isAdmin={isAdmin}
+              onAlertStatus={changeAlertStatus}
+              onRuleToggle={toggleRule}
+              onIncidentStatus={changeIncidentStatus}
+            />
           </>
         ) : (
           <>
