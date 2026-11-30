@@ -7,7 +7,7 @@ from app.api.deps import current_user, require_roles
 from app.core.security import create_access_token, verify_password
 from app.db.session import get_db
 from app.detection.engine import evaluate_event
-from app.models.entities import Alert, AuditLog, SecurityEvent, User
+from app.models.entities import Alert, AuditLog, DetectionRule, SecurityEvent, User
 from app.schemas.events import AlertStatusIn, EventIn, EventOut, LoginIn, TokenOut
 
 router = APIRouter()
@@ -72,3 +72,57 @@ def dashboard_summary(db: Session = Depends(get_db), _: User = Depends(current_u
 @router.get("/health")
 def health():
     return {"status":"ok","service":"sentinel-api"}
+
+
+@router.get("/rules")
+def list_rules(db: Session = Depends(get_db), _: User = Depends(current_user)):
+    rules = db.scalars(select(DetectionRule).order_by(DetectionRule.rule_key)).all()
+    return [
+        {
+            "id": rule.id,
+            "rule_key": rule.rule_key,
+            "name": rule.name,
+            "description": rule.description,
+            "event_type": rule.event_type,
+            "threshold": rule.threshold,
+            "window_seconds": rule.window_seconds,
+            "severity": rule.severity,
+            "enabled": rule.enabled,
+        }
+        for rule in rules
+    ]
+
+
+@router.patch("/rules/{rule_id}")
+def set_rule_enabled(
+    rule_id: int,
+    enabled: bool,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin")),
+):
+    rule = db.get(DetectionRule, rule_id)
+    if not rule:
+        raise HTTPException(status_code=404, detail="Detection rule not found")
+    rule.enabled = enabled
+    db.add(AuditLog(
+        actor=user.email,
+        action="detection_rule.enabled_changed",
+        resource_type="detection_rule",
+        resource_id=str(rule.id),
+        details={"enabled": enabled},
+    ))
+    db.commit()
+    return {"id": rule.id, "enabled": rule.enabled}
+
+
+@router.get("/audit-logs")
+def list_audit_logs(
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles("admin", "auditor")),
+):
+    rows = db.scalars(
+        select(AuditLog).order_by(desc(AuditLog.created_at)).limit(limit).offset(offset)
+    ).all()
+    return rows
