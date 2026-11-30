@@ -74,7 +74,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\scripts\setup.ps1
 ```
 
-The setup script checks Python 3.12 and Node.js 22+, creates the backend virtual environment, installs dependencies, asks you to choose the local administrator password, generates a unique JWT signing secret, creates the SQLite database schema, and installs frontend dependencies. Your local `backend/.env` is ignored by Git and is never uploaded.
+The setup script checks Python 3.12 and Node.js 22.12+, creates the backend virtual environment, installs dependencies, asks you to choose the local administrator password, generates a unique JWT signing secret, creates the SQLite database schema, and installs frontend dependencies. Your local `backend/.env` is ignored by Git and is never uploaded.
 
 **Start both applications**
 
