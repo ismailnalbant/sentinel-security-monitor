@@ -200,3 +200,99 @@ def test_event_timestamps_are_normalized_to_utc(client):
     )
     assert response.status_code == 201
     assert response.json()["event_timestamp"] == "2026-11-30T09:00:00Z"
+
+
+def test_duplicate_event_ingestion_is_idempotent(client):
+    access = token(client)
+    headers = {"Authorization": f"Bearer {access}"}
+    payload = {
+        "event_type": "system_event",
+        "source_ip": "192.0.2.120",
+        "event_timestamp": "2026-11-30T12:00:00Z",
+        "message": "same synthetic event",
+    }
+    first = client.post("/api/v1/events/ingest", headers=headers, json=payload)
+    second = client.post("/api/v1/events/ingest", headers=headers, json=payload)
+    assert first.status_code == second.status_code == 201
+    assert first.json()["id"] == second.json()["id"]
+    events = client.get("/api/v1/events", headers=headers).json()
+    assert sum(item["message"] == "same synthetic event" for item in events) == 1
+
+
+def test_asset_hostname_must_be_unique(client):
+    access = token(client)
+    headers = {"Authorization": f"Bearer {access}"}
+    payload = {"hostname": "unique-lab-host", "criticality": "high"}
+    assert client.post("/api/v1/assets", headers=headers, json=payload).status_code == 201
+    duplicate = client.post("/api/v1/assets", headers=headers, json=payload)
+    assert duplicate.status_code == 409
+
+
+def test_alert_status_change_is_audited(client):
+    access = token(client)
+    headers = {"Authorization": f"Bearer {access}"}
+    for index in range(5):
+        response = client.post(
+            "/api/v1/events/ingest",
+            headers=headers,
+            json={
+                "event_type": "authentication_failure",
+                "source_ip": "203.0.113.50",
+                "username": f"alert-user-{index}",
+                "event_timestamp": f"2026-11-30T12:00:0{index}Z",
+            },
+        )
+        assert response.status_code == 201
+    alerts = client.get("/api/v1/alerts", headers=headers).json()
+    alert = next(item for item in alerts if item["source_ip"] == "203.0.113.50")
+    changed = client.patch(
+        f"/api/v1/alerts/{alert['id']}",
+        headers=headers,
+        json={"status": "acknowledged"},
+    )
+    assert changed.status_code == 200
+    assert changed.json()["status"] == "acknowledged"
+    audit = client.get("/api/v1/audit-logs", headers=headers).json()
+    assert any(item["action"] == "alert.status_changed" for item in audit)
+
+
+def test_detection_rule_toggle_requires_admin(client):
+    admin_headers = {"Authorization": f"Bearer {token(client)}"}
+    rules = client.get("/api/v1/rules", headers=admin_headers).json()
+    rule = next(item for item in rules if item["rule_key"] == "brute-force-001")
+    changed = client.patch(
+        f"/api/v1/rules/{rule['id']}?enabled=false",
+        headers=admin_headers,
+    )
+    assert changed.status_code == 200
+    assert changed.json()["enabled"] is False
+
+    created = client.post(
+        "/api/v1/users",
+        headers=admin_headers,
+        json={"email": "analyst@example.com", "password": "Analyst-Password-123!", "role": "analyst"},
+    )
+    assert created.status_code == 201
+    analyst_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "analyst@example.com", "password": "Analyst-Password-123!"},
+    )
+    analyst_headers = {"Authorization": f"Bearer {analyst_login.json()['access_token']}"}
+    forbidden = client.patch(
+        f"/api/v1/rules/{rule['id']}?enabled=true",
+        headers=analyst_headers,
+    )
+    assert forbidden.status_code == 403
+
+
+def test_incident_rejects_unknown_alert_references(client):
+    headers = {"Authorization": f"Bearer {token(client)}"}
+    response = client.post(
+        "/api/v1/incidents",
+        headers=headers,
+        json={
+            "title": "Invalid reference test",
+            "alert_ids": [999999],
+        },
+    )
+    assert response.status_code == 422
