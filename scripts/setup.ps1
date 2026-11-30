@@ -9,7 +9,7 @@ if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
     throw "Python Launcher (py) not found. Install Python 3.12 and enable the Python Launcher."
 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) {
-    throw "Node.js 22+ and npm are required. Install the current Node.js LTS release."
+    throw "Node.js 22.12+ and npm are required. Install the current Node.js LTS release."
 }
 $NodeVersion = [version](node -p "process.versions.node")
 if ($NodeVersion -lt [version]"22.12.0") {
