@@ -154,3 +154,35 @@ def test_audit_log_is_available_to_admin(client):
     )
     assert response.status_code == 200
     assert any(item["action"] == "auth.login" for item in response.json())
+
+
+def test_viewer_cannot_ingest_or_provision_users(client):
+    admin_token = token(client)
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    created = client.post(
+        "/api/v1/users",
+        headers=admin_headers,
+        json={
+            "email": "readonly@example.test",
+            "password": "Viewer-Password-123!",
+            "role": "viewer",
+        },
+    )
+    assert created.status_code == 201
+
+    viewer_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "readonly@example.test", "password": "Viewer-Password-123!"},
+    )
+    assert viewer_login.status_code == 200
+    viewer_headers = {"Authorization": f"Bearer {viewer_login.json()['access_token']}"}
+
+    ingest = client.post(
+        "/api/v1/events/ingest",
+        headers=viewer_headers,
+        json={"event_type": "authentication_failure", "source_ip": "192.0.2.200"},
+    )
+    assert ingest.status_code == 403
+
+    users = client.get("/api/v1/users", headers=viewer_headers)
+    assert users.status_code == 403
