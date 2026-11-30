@@ -18,7 +18,7 @@ Sentinel accepts normalized security events, stores them, evaluates enabled dete
 - SHA-256 event fingerprinting for duplicate suppression
 - Rule-based detection for repeated authentication failures and password spraying
 - Alert severity, risk score, event count, and status workflow
-- Asset inventory create/list endpoints with dashboard registration workflow
+- Asset inventory create/list/update endpoints with dashboard registration workflow
 - Incident create/list/update endpoints with dashboard creation and status workflow
 - Detection rule listing and admin enable/disable control
 - Administrative audit-log listing
@@ -169,7 +169,7 @@ Example event:
 }
 ```
 
-Use documentation IP ranges and synthetic events in tests. Example events are provided under `sample-data/linux/`; starter rules are under `detection-rules/authentication/`. Do not upload real production logs or personal data to a public demo.
+Use documentation IP ranges and synthetic events in tests. Example events are provided under `sample-data/linux/`; starter rules are under `detection-rules/authentication/`. Do not commit real production logs, credentials, or personal data.
 
 ## Security notes
 
