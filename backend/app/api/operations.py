@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import current_user, require_roles
 from app.db.session import get_db
+from app.core.security import hash_password
 from app.models.entities import Alert, Asset, AuditLog, Incident, User
-from app.schemas.operations import AssetCreate, IncidentCreate, IncidentUpdate
+from app.schemas.operations import AssetCreate, IncidentCreate, IncidentUpdate, UserCreate
 
 router = APIRouter()
 
@@ -85,3 +86,42 @@ def update_incident(
     db.commit()
     db.refresh(incident)
     return incident
+
+
+@router.get("/users")
+def list_users(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles("admin")),
+):
+    users = db.scalars(select(User).order_by(User.email)).all()
+    return [
+        {"id": user.id, "email": user.email, "role": user.role,
+         "is_active": user.is_active, "created_at": user.created_at}
+        for user in users
+    ]
+
+
+@router.post("/users", status_code=201)
+def create_user(
+    payload: UserCreate,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_roles("admin")),
+):
+    if db.scalar(select(User).where(User.email == payload.email)):
+        raise HTTPException(status_code=409, detail="A user with this email already exists")
+    user = User(
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+        role=payload.role,
+    )
+    db.add(user)
+    db.flush()
+    db.add(AuditLog(
+        actor=actor.email,
+        action="user.created",
+        resource_type="user",
+        resource_id=str(user.id),
+        details={"email": user.email, "role": user.role},
+    ))
+    db.commit()
+    return {"id": user.id, "email": user.email, "role": user.role, "is_active": user.is_active}
