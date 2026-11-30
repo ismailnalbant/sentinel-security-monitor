@@ -1,3 +1,5 @@
+import ipaddress
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
@@ -10,10 +12,65 @@ class AssetCreate(BaseModel):
     owner: str | None = Field(default=None, max_length=255)
     notes: str = Field(default="", max_length=4000)
 
+    @field_validator("hostname")
+    @classmethod
+    def normalize_hostname(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if not normalized:
+            raise ValueError("hostname cannot be blank")
+        return normalized
+
+    @field_validator("ip_address")
+    @classmethod
+    def valid_ip_address(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError as exc:
+            raise ValueError("ip_address must be a valid IPv4 or IPv6 address") from exc
+
     @field_validator("criticality")
     @classmethod
     def valid_criticality(cls, value: str) -> str:
         if value not in {"low", "medium", "high", "critical"}:
+            raise ValueError("criticality must be low, medium, high, or critical")
+        return value
+
+
+class AssetUpdate(BaseModel):
+    hostname: str | None = Field(default=None, min_length=1, max_length=255)
+    ip_address: str | None = Field(default=None, max_length=45)
+    operating_system: str | None = Field(default=None, max_length=120)
+    asset_type: str | None = Field(default=None, max_length=80)
+    criticality: str | None = None
+    owner: str | None = Field(default=None, max_length=255)
+    notes: str | None = Field(default=None, max_length=4000)
+
+    @field_validator("hostname")
+    @classmethod
+    def normalize_hostname(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        normalized = value.strip().lower()
+        if not normalized:
+            raise ValueError("hostname cannot be blank")
+        return normalized
+
+    @field_validator("ip_address")
+    @classmethod
+    def valid_ip_address(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError as exc:
+            raise ValueError("ip_address must be a valid IPv4 or IPv6 address") from exc
+
+    @field_validator("criticality")
+    @classmethod
+    def valid_criticality(cls, value: str | None) -> str | None:
+        if value is not None and value not in {"low", "medium", "high", "critical"}:
             raise ValueError("criticality must be low, medium, high, or critical")
         return value
 
