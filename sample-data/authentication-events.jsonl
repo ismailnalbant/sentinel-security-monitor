@@ -1,0 +1,2 @@
+{"event_type":"authentication_failure","source_ip":"192.0.2.45","username":"admin","hostname":"demo-server","severity":"medium","source":"sample","message":"Failed login attempt"}
+{"event_type":"authentication_failure","source_ip":"192.0.2.45","username":"operator","hostname":"demo-server","severity":"medium","source":"sample","message":"Failed login attempt"}
