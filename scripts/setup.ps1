@@ -11,8 +11,10 @@ if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
 if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) {
     throw "Node.js 22+ and npm are required. Install the current Node.js LTS release."
 }
-$NodeMajor = [int]((node -p "process.versions.node").Split('.')[0])
-if ($NodeMajor -lt 22) { throw "Node.js 22 or newer is required. Detected major version: $NodeMajor" }
+$NodeVersion = [version](node -p "process.versions.node")
+if ($NodeVersion -lt [version]"22.12.0") {
+    throw "Node.js 22.12.0 or newer is required by the Vite toolchain. Detected version: $NodeVersion"
+}
 
 Push-Location $Backend
 try {
