@@ -1,7 +1,7 @@
 import ipaddress
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
 
 class EventIn(BaseModel):
@@ -38,7 +38,7 @@ class EventIn(BaseModel):
     def require_timezone(cls, value: datetime) -> datetime:
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("event_timestamp must include a timezone")
-        return value
+        return value.astimezone(timezone.utc)
 
 
 class EventOut(BaseModel):
