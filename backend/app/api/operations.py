@@ -6,7 +6,7 @@ from app.api.deps import current_user, require_roles
 from app.db.session import get_db
 from app.core.security import hash_password
 from app.models.entities import Alert, Asset, AuditLog, Incident, User
-from app.schemas.operations import AssetCreate, IncidentCreate, IncidentUpdate, UserCreate
+from app.schemas.operations import AssetCreate, AssetUpdate, IncidentCreate, IncidentUpdate, UserCreate
 
 router = APIRouter()
 
@@ -34,6 +34,37 @@ def create_asset(
     db.add(asset)
     db.flush()
     db.add(AuditLog(actor=user.email, action="asset.created", resource_type="asset", resource_id=str(asset.id)))
+    db.commit()
+    db.refresh(asset)
+    return asset
+
+
+@router.patch("/assets/{asset_id}")
+def update_asset(
+    asset_id: int,
+    payload: AssetUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "analyst")),
+):
+    asset = db.get(Asset, asset_id)
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    changes = payload.model_dump(exclude_unset=True)
+    if "hostname" in changes:
+        duplicate = db.scalar(
+            select(Asset).where(Asset.hostname == changes["hostname"], Asset.id != asset_id)
+        )
+        if duplicate:
+            raise HTTPException(status_code=409, detail="An asset with this hostname already exists")
+    for key, value in changes.items():
+        setattr(asset, key, value)
+    db.add(AuditLog(
+        actor=user.email,
+        action="asset.updated",
+        resource_type="asset",
+        resource_id=str(asset.id),
+        details=changes,
+    ))
     db.commit()
     db.refresh(asset)
     return asset
