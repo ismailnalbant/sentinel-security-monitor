@@ -11,7 +11,6 @@ from app.models.entities import User
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         seed_rules(db)
