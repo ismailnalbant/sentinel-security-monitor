@@ -172,7 +172,7 @@ def test_viewer_cannot_ingest_or_provision_users(client):
 
     viewer_login = client.post(
         "/api/v1/auth/login",
-        json={"email": "readonly@example.test", "password": "Viewer-Password-123!"},
+        json={"email": "readonly@example.com", "password": "Viewer-Password-123!"},
     )
     assert viewer_login.status_code == 200
     viewer_headers = {"Authorization": f"Bearer {viewer_login.json()['access_token']}"}
