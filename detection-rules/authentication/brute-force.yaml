@@ -1,0 +1,10 @@
+id: brute-force-001
+name: Multiple Failed Login Attempts
+description: Detect repeated authentication failures from one source address.
+event_type: authentication_failure
+threshold: 5
+window_seconds: 300
+group_by:
+  - source_ip
+severity: high
+enabled: true
