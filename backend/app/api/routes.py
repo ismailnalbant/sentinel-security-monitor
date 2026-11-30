@@ -26,7 +26,7 @@ def me(user: User = Depends(current_user)):
     return {"id": user.id, "email": user.email, "role": user.role}
 
 @router.post("/events/ingest", response_model=EventOut, status_code=201)
-def ingest_event(payload: EventIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def ingest_event(payload: EventIn, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "analyst"))):
     canonical = payload.model_dump(mode="json")
     fingerprint = hashlib.sha256(json.dumps(canonical, sort_keys=True, default=str).encode()).hexdigest()
     existing = db.scalar(select(SecurityEvent).where(SecurityEvent.fingerprint == fingerprint))
