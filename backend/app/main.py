@@ -5,7 +5,7 @@ from app.api.routes import router
 from app.api.operations import router as operations_router
 from app.core.config import settings
 from app.core.security import hash_password
-from app.db.session import Base, SessionLocal, engine
+from app.db.session import SessionLocal
 from app.detection.engine import seed_rules
 from app.models.entities import User
 
