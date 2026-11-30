@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = 30
     cors_origins: str = "http://localhost:5173"
     bootstrap_admin_email: str = "admin@sentinel.local"
-    bootstrap_admin_password: str = "ChangeMe-Immediately-123!"
+    bootstrap_admin_password: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -28,6 +28,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_secrets(self):
+        if len(self.bootstrap_admin_password) < 12 or self.bootstrap_admin_password.startswith("replace-this"):
+            raise ValueError("Set BOOTSTRAP_ADMIN_PASSWORD to a unique password of at least 12 characters")
         if self.environment.lower() in {"production", "prod"}:
             if len(self.jwt_secret) < 32 or self.jwt_secret.startswith("CHANGE-ME"):
                 raise ValueError("JWT_SECRET must be a unique secret of at least 32 characters in production")
