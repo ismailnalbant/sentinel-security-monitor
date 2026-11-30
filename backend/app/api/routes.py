@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
-from app.api.deps import current_user
+from app.api.deps import current_user, require_roles
 from app.core.security import create_access_token, verify_password
 from app.db.session import get_db
 from app.detection.engine import evaluate_event
@@ -52,7 +52,7 @@ def list_alerts(limit: int = Query(50, ge=1, le=200), db: Session = Depends(get_
     return [{"id":a.id,"title":a.title,"description":a.description,"severity":a.severity,"status":a.status,"source_ip":a.source_ip,"risk_score":a.risk_score,"event_count":a.event_count,"created_at":a.created_at} for a in alerts]
 
 @router.patch("/alerts/{alert_id}")
-def update_alert(alert_id: int, payload: AlertStatusIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def update_alert(alert_id: int, payload: AlertStatusIn, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "analyst"))):
     alert = db.get(Alert, alert_id)
     if not alert:
         raise HTTPException(status_code=404, detail="Alert not found")
