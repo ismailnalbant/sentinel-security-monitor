@@ -71,10 +71,12 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 Copy-Item .env.example .env
+# Edit .env: set a unique JWT_SECRET and BOOTSTRAP_ADMIN_PASSWORD first
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-The API is available at `http://127.0.0.1:8000`; interactive docs are at `http://127.0.0.1:8000/docs`.
+The API is available at `http://127.0.0.1:8000`; interactive docs are at `http://127.0.0.1:8000/docs`. Apply schema changes with `alembic upgrade head` from the `backend/` directory before starting the API.
 
 Before using the default local bootstrap account, edit `.env` and set a unique `BOOTSTRAP_ADMIN_PASSWORD` and a long random `JWT_SECRET`. The defaults are for local development only.
 
